@@ -2,26 +2,31 @@
     <head>
         <title>Chat WebSocket</title>
        <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/stompjs/lib/stomp.min.js"></script>
+		<script src="https://cdn.jsdelivr.net/npm/stompjs/lib/stomp.min.js"></script>
         <script type="text/javascript">
             var stompClient = null;
             
+            //SockJS is the connection layer, Creates and maintains the connection between browser and server
+            //STOMP is the messaging layer, Defines how messages are sent, routed, and received, you can use subscribe with this
+            
+            //If the connection is true
             function setConnected(connected) {
                 document.getElementById('connect').disabled = connected;
                 document.getElementById('disconnect').disabled = !connected;
-                document.getElementById('conversationDiv').style.visibility 
-                  = connected ? 'visible' : 'hidden';
+                document.getElementById('conversationDiv').style.visibility  
+                  = connected ? 'visible' : 'hidden'; //show or hide chat input
                 document.getElementById('response').innerHTML = '';
             }
             
             function connect() {
-                var socket = new SockJS('/chat');
-                stompClient = Stomp.over(socket);  
-                stompClient.connect({}, function(frame) {
-                    setConnected(true);
+                var socket = new SockJS('/chat'); //opens a SockJS connection to Spring server endpoint /chat
+                stompClient = Stomp.over(socket); //wraps the websocket (sockjs) connection with STOMP protocol features
+                stompClient.connect({}, function(frame) { //connects to the server, frame (stop only calls if succeeds), server connection acknowledgement
+                    setConnected(true); //to update UI
                     console.log('Connected: ' + frame);
+                    //Subscribes to /topic/messages, the topic where the server sends messages. When a message arrives, it parses JSON and calls ShowMessageOutput
                     stompClient.subscribe('/topic/messages', function(messageOutput) {
-                        showMessageOutput(JSON.parse(messageOutput.body));
+                        showMessageOutput(JSON.parse(messageOutput.body)); //recieves from messagecontroller to display
                     });
                 });
             }
@@ -37,10 +42,12 @@
             function sendMessage() {
                 var from = document.getElementById('from').value;
                 var text = document.getElementById('text').value;
-                stompClient.send("/app/chat", {}, 
+                document.getElementById('text').value = '';
+                stompClient.send("/app/chat", {},  //goes to /chat
                   JSON.stringify({'from':from, 'text':text}));
             }
             
+            //shows the output!
             function showMessageOutput(messageOutput) {
                 var response = document.getElementById('response');
                 var p = document.createElement('p');
